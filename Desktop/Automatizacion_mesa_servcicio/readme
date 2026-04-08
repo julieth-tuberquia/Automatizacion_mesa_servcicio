@@ -1,0 +1,186 @@
+"""
+Automatización de Mesa de Servicio - Extracción y Clasificación de Tickets de IVANTI a SQL Server
+
+Objetivo de este código:
+este es un Código que tiene como propósito de automatizar un proceso que se realiza de forma manual, extrae los tickets de MESA DE SERVICIO de la Api de IVANTI, los clasifica automáticamente usando unos parámetros de la tabla segmentación para luego guardarlos o actualizarlos en la base de datos de SQL server 
+
+conexión con la API de Ivanti:
+La conexión de la API de IVANTI se realiza mediante peticiones HTTP donde consulta dos endpoints diferentes para obtener los tickets de SOLICITUDES e INCIDENTES.
+    - API_URL_SOLICITUDES = ServiceReqs:"https://gcoamc.ivanticloud.com/api/odata/businessobject/ServiceReqs?"
+    - API_URL_INCIDENTES = 
+Incidents: "https://gco-amc.ivanticloud.com/api/odata/businessobject/Incidents?"
+
+Filtros aplicados:
+Solo trae tickets de equipos:
+ (GS_Datos_GH, GS_GH_Clonk, GS_GH_Portal_Conectado2, GS_TH_TalentoGCO, GS_TH_Gestion_SS, GS_TH_Vinculacion, GS_TH_Formacion_Comercial, GS_SST_Seguridad y Salud en el trabajo, GS_SST_Seguridad y Salud en el trabajo_Grupo 1, GS_SST_Seguridad y Salud en el trabajo_Grupo 2, GS_SST_Seguridad y Salud en el trabajo_Grupo 3, GS_SST_Seguridad y Salud en el trabajo_Grupo 4, GS_SST_Seguridad y Salud en el trabajo_Grupo 5, GS_SST_Seguridad y Salud en el trabajo_Grupo 6) Ordenados por fecha de creación (más recientes primero)
+
+
+Conexión a base de datos:
+python db_conn= (
+    "DRIVER= {ODBC Driver 18 for SQL Server};"
+    "SERVER=SERSQLBIDEV\\BIDW;"
+    "DATABASE=dw_gh_stage;"
+    "UID=u_GHConsulta;"
+    "PWD=7NPa9HBu26PHwn33PCSB;"
+)
+Utiliza las siguientes tablas de la base de datos SQL:
+- dw_gh_stage.dbo.gh_dim_SegmentacionGCO: para obtener los parámetros de clasificación de los tickets 
+- dw_gh_stage.dbo.hec_PA_MesadeServicio: para insertar o actualizar los tickets procesados
+
+Este Código contiene múltiples procesos para si ejecución de manera correcta:
+    . Consulta SOLICITUDES e INCIDENTES
+ . Obtiene la información del empleado asociada al # de tickets 
+. Aplica parámetros necesarios para la extracción de la información de la tabla segmentación 
+. Calcula los días de solución de los tickets 
+ . Transforma la columna cumplimiento
+ . Concatena columnas para la actualización de la columna categoría
+ . Traduce el resultado de la API de la columna estado 
+. Inserta o actualiza los datos en SQL
+
+
+Librerías utilizadas para la creación del Código:
+        #import sys                     # Para operaciones del sistema
+        #import time                    # Para pausas y manejo de tiempo
+        #import requests                # Para hacer peticiones HTTP a la API
+        #import pyodbc                  # Para conectarse a SQL Server
+        #import pandas as pd            # Para manejar datos en tablas
+        #from datetime import datetime # Para trabajar con fechas
+        #import logging                 # Para crear archivos de registro (logs)
+        #from pathlib import Path       # Para manejar rutas de archivos
+        #import re                      # Para buscar patrones en textos
+
+Archivos del proyecto: 
+config.json: Archivo de configuración que contiene las URLs de la API, credenciales de la base de datos, y el mapeo de marcas y estados. Este archivo permite cambiar configuraciones sin modificar el código principal.
+ loggers.py: Configura dos tipos de logs: 
+- Log de ejecución: Registra el flujo normal del proceso
+ - Log de errores: Registra solo los errores que ocurren Los archivos se nombran con fecha y hora: log_ejecucion_YYYYMMDDHHMMSS.log 
+sql_query.py: Contiene todas las consultas SQL separadas del código principal:
+ - QUERY_SEGMENTACION: Para cargar reglas de clasificación
+ - QUERY_VERIFICAR_TICKET: Para verificar si un ticket existe
+ - QUERY_MERGE_TICKETS: Para insertar o actualizar tickets main.py: Código principal que ejecuta todo el proceso de extracción, clasificación y guardado.
+
+
+Este código (automatización) está organizado en varias secciones:
+    1. configuración de loggers
+    2. Configuración de las conexiones de la URL de la API y la base de datos SQL
+    3. Procesa SOLICITUDES e INCIDENTES
+        - Llamar la API de IVANTI para obtener los tickets
+        -obtener la información del empleado
+    4. Funciones auxiliares pequeñas tareas específicas:
+        - obtener_tickets_ivanti: para consultar los tickets de la API
+        - obtener_info_empleado: para obtener información del empleado
+        - normalizar_marca: para estandarizar los nombres de las marcas
+        - traducir_estado: para traducir el estado del ticket
+5. Funciones principales estas son las que coordinan todo el proceso:
+        - cargar_segmentacion_sql: para cargar la tabla de segmentación desde SQL
+        - procesar_tickets: para procesar y clasificar los tickets
+        - actualizar_base_datos_sql: para insertar o actualizar los tickets en SQL
+   6. Ejecución del proceso principal
+
+Configuración de loggers para el proceso de automatización:
+El código configura dos loggers: 
+- Uno para registrar la ejecución normal del proceso 
+- Otro para registrar errores Los logs se guardan en archivos separados con nombres que incluyen la fecha actual.
+ Ubicación de los logs:
+ - log_ejecucion/log_ejecucion_YYYYMMDDHHMMSS.log - log_aplicacion/log_aplicacion_YYYYMMDDHHMMSS.log
+
+Manejo de errores:
+Este código tiene varios niveles de protección o manejo de errores:
+    - Manejo de errores en las peticiones a la API (try-except para requests)
+    - Reintentos automáticos en la conexión a la base de datos SQL (con un máximo de 2 intentos)
+    -Rollback en la ejecución de SQL en caso de errores durante la inserción o actualización de datos 
+Explicación de algunas funciones clave:
+    1. Normalizar_marca(marca): Esta función convierte nombres de marcas a un formato estándar
+        utilizando un diccionario de mapeo predefinido retornando el nombre normalizado de la marca
+        existe porque a veces la misma marca puede venir con diferentes nombres desde la API.
+    2. Obtener_info_empleado (profile_recid, headers, timeout=30): esta función va a la API y trae 
+        la información del empleado asociado a un ticket utilizando unos parámetros de búsqueda como
+            - profile_recid, que es un identificador único del empleado
+            - headers, que contiene la información de autorización para acceder a la API
+            - timeout, que define el tiempo máximo de espera para la respuesta de la API por defecto es 30 segundos
+    Lo cual esto retorna un diccionario con la información del empleado o NONE si no se encuentra nada
+    EJEMPLO: {
+    'DisplayName': 'Juan Pérez - POS123',
+    'VIP': False,
+    'CostCentre': '1234567',
+    'AA_MarcaProceso': 'AEO',
+    'AA_UnidadNegocio': 'Retail',
+    'OrganizationalUnit': 'Talento Humano'
+    }
+    3. Extraer_ceco_de_costcentre(cost_centre): esta extrae los últimos 7 dígitos del código de centro de costo
+        que es un identificador utilizado para clasificar los tickets en la empresa funciona utiliando una expresión
+        regular (\d{7}$) que busca exactamente 7 números al final del texto 
+        Si el cost_centre es nulo o tiene menos de 7 caracteres, retorna None
+        Ejemplo: si cost_centre es "ABC1234567", la función retornara "1234567" 
+    4. extraer_pos_desde_displayname(displayname): esta función busca un numero de el punto de venta (POS) dentro 
+        del nombre de una persona bajo unos parámetros 
+            -displayname: que sería el nombre completo de puede tener el POS 
+        retornando así el pos (3 o 4 dígitos) o NONE si no encuentra nada
+        Ejemplo: si displayname es "Juan Pérez - POS1234", la función retornara "1234"
+        5.obtener_datos_segmentacion(info_empleado,segmentación,email_usuario=None) esta es una de las funciones 
+        mas importantes por que determina a que tipo de usuario pertenece el # de ticket y así obtiene los datos 
+        de clasificación necesarios para el ticket utilizando unos parámetros de la siguiente manera:
+            - info_empleado: un diccionario con la información del empleado obtenido de la API
+            - segmentación: un DataFrame de pandas que contiene las reglas de segmentación cargadas desde SQL
+            - email_usuario: el correo electrónico del usuario asociado al ticket (opcional)
+        La función compara los datos del empleado con las reglas de segmentación y retorna un diccionario con datos de clasificación 
+        ejemplo: {
+                'tipo_usuario': 'Administrativo',
+                'uen': 'Corporativo',
+                'marca_proceso': 'AEO',
+                'organización': 'Talento Humano',
+                'metodo_matc} 
+
+        pero esta función también tiene un orden de prioridad de búsqueda para encontrar la     mejor coincidencia
+        A. Primero intenta encontrar una coincidencia utilizando el centro de costo (CECO) de la tabla segmentación
+        B. Si no encuentra nada, intenta con el punto de venta (POS) osea los últimos 3 o 4 dígitos del displayname
+        C. Si sigue sin encontrar nada, intenta con la UEN y la marca del proceso que sería una coincidencia doble
+        D. Si no encuentra nada con los anteriores, intenta con la Regla especial para correos electrónicos terminados 
+            en @gco.com.co la cual indica que es un email corporativo, asignado al tipo (Administrativo)
+        E. Si no encuentra nada con los anteriores, intenta con Fallback a datos de la API que es una última opción
+            o plan b de respaldo utilizando los datos de la API directamente   
+            
+    6.fetch_all_tickets (url, headers, timeout=30): esta función lo que realiza es que obtiene todos los tickets
+        de la API de IVANTI manejando la paginación automáticamente utilizando los siguientes parámetros: 
+            - url: la URL inicial para hacer la petición a la API
+            - headers: los encabezados HTTP necesarios para la autorización
+            - timeout: el tiempo máximo de espera para la respuesta de la API (por defecto 30 segundos)
+        La función retorna una lista con todos los tickets obtenidos de la API
+        La paginación funciona de la siguiente manera: la API no devuelve todos los tickets de una vez si no que 
+        las devuelve en bloques o paginas 
+        
+    7. procesar_tickets (api_url, tipo_ticket, tipo_endpoint): esta es la función que hace todo el trabajo pesado 
+        procesa todos los tickets ya sean SOLICITUDES o INCIDENTES, utilizando los siguientes parámetros:
+            - api_url: la URL de la API para obtener los tickets
+            - tipo_ticket: una cadena que indica si son "SOLICITUDES" o "INCIDENTES"
+            - tipo_endpoint: una cadena que indica el endpoint de la API ("ServiceReqs" o "Incidents")
+        Esta función realiza los siguientes pasos:
+            A. Llama a fetch_all_tickets para obtener todos los tickets de la API
+            B. crea un cache de empleados para no consultar la misma información varias veces
+            C. Obtiene los datos de segmentación llamando a obtener_datos_segmentacion
+            D. Calcula los días de solución y transforma la columna cumplimiento
+            E. Concatena columnas para formar la categoría completa
+            F. calcula días de solución
+            G. Prepara un diccionario con toda la información procesada del ticket
+            H. Ejecuta el merge en SQL para insertar o actualizar los tickets en la base de datos
+        La función retorna una lista con todos los tickets procesados
+ 
+       
+    CONCLUSION:
+        Este Código automatiza el proceso de extracción, clasificación y almacenamiento de tickets buscando finalizar todo el proceso manual que requiere y además minimizar errores en la clasificación de datos y poder así obtener una información ms precisa, clara y así dejando un historial más confiable para la hora de realizar los diferentes análisis de datos relacionados con los tickets de la mesa de servicio
+
+
+BENEFICIOS:
+ - Elimina el proceso manual
+ - Minimiza errores humanos
+ - Información más precisa
+ - Historial confiable para análisis
+ - Ahorro de tiempo
+ Fecha: febrero 2026
+ Autor: Julieth Tuberquia sanchez  
+ 
+================================================================================        
+"""
+
+
+

@@ -1,0 +1,105 @@
+{
+    "api": {
+        "url": "https://gco-amc.ivanticloud.com/api/odata/businessobject",
+        "equipos": [
+            "GS_Datos_GH",
+            "GS_GH_Clonk",
+            "GS_GH_Portal_Conectado2",
+            "GS_TH_TalentoGCO",
+            "GS_TH_Gestion_SS",
+            "GS_TH_Vinculacion",
+            "GS_TH_Formacion_Comercial",
+            "GS_SST_Seguridad y Salud en el trabajo",
+            "GS_SST_Seguridad y Salud en el trabajo_Grupo 1",
+            "GS_SST_Seguridad y Salud en el trabajo_Grupo 2",
+            "GS_SST_Seguridad y Salud en el trabajo_Grupo 3",
+            "GS_SST_Seguridad y Salud en el trabajo_Grupo 4",
+            "GS_SST_Seguridad y Salud en el trabajo_Grupo 5",
+            "GS_SST_Seguridad y Salud en el trabajo_Grupo 6"
+        ],
+
+        "solicitudes": {
+            "endpoint": "ServiceReqs",
+            "campos": [
+                "RecId",
+                "ServiceReqNumber",
+                "ResolutionEscLink_RecID",
+                "OwnerTeam",
+                "CreatedDateTime",
+                "ResolvedDateTime",
+                "ClosedDateTime",
+                "AA_Category",
+                "AA_subCategory",
+                "CreatedBy",
+                "ProfileFullName",
+                "ProfileLink_RecID",
+                "Status",
+                "Symptom"
+            ]
+        },
+        "incidentes": {
+            "endpoint": "Incidents",
+            "campos": [
+                "RecId",
+                "IncidentNumber",
+                "ResolutionEscLink_RecID",
+                "OwnerTeam",
+                "CreatedDateTime",
+                "ResolvedDateTime",
+                "ClosedDateTime",
+                "Category",
+                "Subcategory",
+                "CreatedBy",
+                "ProfileFullName",
+                "ProfileLink_RecID",
+                "Status",
+                "Symptom"
+            ]
+        },
+        "empleados": {
+            "campos": [
+                "DisplayName",
+                "VIP",
+                "CostCentre",
+                "AA_MarcaProceso",
+                "AA_UnidadNegocio",
+                "OrganizationalUnit"
+            ]
+        },
+
+        "key": "5702D010306B46608C592F14ECAD16B5",
+        "timeout": 30
+    },
+    "database": {
+        
+        "driver": "ODBC Driver 17 for SQL Server",
+        "server": "DATAWAREHOUSE",
+        "database": "dw_gh_stage",
+        "user": "u_GHConsulta",
+        "password": "7NPa9HBu26PHwn33PCSB",
+        "timeout": 30
+    },
+    "mapeo": {
+        "marcas": {
+            "AMERICAN EAGLE": "AEO"
+        },
+        "estados": {
+            "Active": "Activo",
+            "Closed": "Cerrado",
+            "In authorization": "En autorización",
+            "Resolved": "Resuelto",
+            "Scheduled activities": "Actividades programadas",
+            "Submitted": "Enviado",
+            "Reopened for warranty": "Reabierto por garantía",
+            "In transit": "En tránsito",
+            "Canceled by user": "Cancelado por el usuario"
+        }
+    },
+    "logs": {
+        "base_log_dir": "/data/log/MesaServicio/",
+        "log_dirs": {
+            "log_ejecucion": "log_ejecucion",
+            "log_aplicacion": "log_aplicacion"
+        }
+    }
+}

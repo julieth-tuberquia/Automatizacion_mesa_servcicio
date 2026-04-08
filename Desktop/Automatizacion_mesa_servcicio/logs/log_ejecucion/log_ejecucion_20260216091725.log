@@ -1,0 +1,4 @@
+2026-02-16 09:17:26,204 - execution_logger - INFO - Segmentación cargada desde SQL: 2842 reglas
+2026-02-16 09:17:26,206 - execution_logger - INFO - ===== INICIO DE EJECUCIÓN =====
+2026-02-16 09:17:26,208 - execution_logger - INFO - Iniciando obtención de tickets desde la API
+2026-02-16 09:17:26,209 - execution_logger - INFO - Llamando a la API - Página 1

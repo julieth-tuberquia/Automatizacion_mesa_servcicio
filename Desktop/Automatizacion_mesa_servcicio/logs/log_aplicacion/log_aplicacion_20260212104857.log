@@ -1,0 +1,1 @@
+2026-02-12 10:49:31,377 - app_logger - ERROR - Error al obtener info del empleado 6DF74E7508D344E5ACAD13856AF68E8C: ('Connection aborted.', ConnectionResetError(10054, 'Se ha forzado la interrupción de una conexión existente por el host remoto', None, 10054, None))

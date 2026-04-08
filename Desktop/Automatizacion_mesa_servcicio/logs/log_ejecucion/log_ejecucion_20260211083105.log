@@ -1,0 +1,20 @@
+2026-02-11 08:31:05,613 - execution_logger - INFO - Segmentación cargada desde SQL: 2842 reglas
+2026-02-11 08:31:05,613 - execution_logger - INFO - ===== INICIO DE EJECUCIÓN =====
+2026-02-11 08:31:05,614 - execution_logger - INFO - Iniciando obtención de tickets desde la API
+2026-02-11 08:31:05,614 - execution_logger - INFO - Llamando a la API - Página 1
+2026-02-11 08:31:15,348 - execution_logger - INFO - Total de tickets obtenidos: 25
+2026-02-11 08:31:15,350 - execution_logger - INFO - Solicituds obtenidos: 25
+2026-02-11 08:31:15,350 - execution_logger - INFO - Consultando información de 17 empleados
+2026-02-11 08:31:33,398 - execution_logger - INFO - Caché de empleados creado: 17 registros
+2026-02-11 08:31:33,401 - execution_logger - INFO - Conexión a base de datos establecida
+2026-02-11 08:31:34,351 - execution_logger - INFO - Solicituds - Procesados: 25 | Insertados: 25 | Actualizados: 0
+2026-02-11 08:31:34,357 - execution_logger - INFO - Conexión a base de datos cerrada
+2026-02-11 08:31:34,358 - execution_logger - INFO - Iniciando obtención de tickets desde la API
+2026-02-11 08:31:34,358 - execution_logger - INFO - Llamando a la API - Página 1
+2026-02-11 08:31:36,878 - execution_logger - INFO - Total de tickets obtenidos: 25
+2026-02-11 08:31:36,881 - execution_logger - INFO - Incidentes obtenidos: 25
+2026-02-11 08:31:36,881 - execution_logger - INFO - Consultando información de 25 empleados
+2026-02-11 08:31:55,148 - execution_logger - INFO - Caché de empleados creado: 25 registros
+2026-02-11 08:31:55,151 - execution_logger - INFO - Conexión a base de datos establecida
+2026-02-11 08:31:56,012 - execution_logger - INFO - Incidentes - Procesados: 25 | Insertados: 0 | Actualizados: 25
+2026-02-11 08:31:56,017 - execution_logger - INFO - Conexión a base de datos cerrada
